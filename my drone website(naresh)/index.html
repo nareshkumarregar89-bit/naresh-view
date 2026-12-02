@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>~/animated-ASCII-portrait — Living Code</title>
+  <meta name="description" content="Interactive living ASCII code portrait that assembles, blinks, breathes, and follows your cursor.">
+
+  <!-- Fonts for crisp terminal monospace glyphs & minimal UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- Critical above-the-fold obsidian canvas styles -->
+  <style>
+    :root { color-scheme: dark; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #050505;
+      color: #e6edf3;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+  </style>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a href="#stage" class="skip-link visually-hidden">Skip to living portrait</a>
+
+  <!-- Minimal top-left terminal status bar -->
+  <header class="terminal-bar" id="terminal-bar">
+    <div class="terminal-pill">
+      <span class="traffic-dots" aria-hidden="true">
+        <span class="dot dot-red"></span>
+        <span class="dot dot-yellow"></span>
+        <span class="dot dot-green"></span>
+      </span>
+      <span class="terminal-path">~/animated-ASCII-portrait</span>
+      <span class="live-badge" id="live-badge">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span id="live-status-text">LIVE</span>
+      </span>
+    </div>
+
+    <div class="hint-pill" id="hint-pill" aria-hidden="true">
+      <span>Move cursor</span>
+      <span class="sep">·</span>
+      <span>Click to blink</span>
+      <span class="sep">·</span>
+      <span>Drop any photo</span>
+    </div>
+  </header>
+
+  <!-- Main full-viewport living code canvas -->
+  <main id="stage" class="stage" tabindex="-1">
+    <div class="canvas-perspective" id="canvas-perspective">
+      <canvas
+        id="portrait-canvas"
+        aria-label="Interactive animated ASCII code portrait of a person holding a white lotus flower in front of lush green ferns"
+        role="img"
+      ></canvas>
+    </div>
+
+    <!-- Subtle custom + crosshair cursor matching the 2am code aesthetic -->
+    <div class="cursor-reticle" id="cursor-reticle" aria-hidden="true">+</div>
+
+    <!-- Drag-and-drop overlay -->
+    <div class="drop-overlay" id="drop-overlay" hidden aria-hidden="true">
+      <div class="drop-box">
+        <span class="drop-icon" aria-hidden="true">{+}</span>
+        <p class="drop-title">Drop photo to convert into living code</p>
+        <p class="drop-sub">JPG, PNG, or WebP · processed locally in your browser</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Compact floating bottom HUD -->
+  <nav class="hud-dock" id="hud-dock" aria-label="Portrait controls">
+    <div class="hud-group">
+      <button type="button" class="hud-btn" id="btn-replay" title="Replay assembly (R)">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+        <span>Replay</span>
+      </button>
+
+      <button type="button" class="hud-btn" id="btn-play-pause" aria-pressed="false" title="Pause / Resume animation (Space)">
+        <svg id="icon-pause" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="4" width="4" height="16"/>
+          <rect x="14" y="4" width="4" height="16"/>
+        </svg>
+        <svg id="icon-play" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+          <polygon points="6 3 20 12 6 21 6 3"/>
+        </svg>
+        <span id="label-play-pause">Pause</span>
+      </button>
+
+      <button type="button" class="hud-btn" id="btn-blink" title="Trigger blink (B)">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>Blink</span>
+      </button>
+    </div>
+
+    <span class="hud-divider" aria-hidden="true"></span>
+
+    <div class="hud-group" role="group" aria-label="Color palette">
+      <label class="hud-select-wrap">
+        <span class="visually-hidden">Color palette</span>
+        <select id="select-palette" class="hud-select" aria-label="Color palette">
+          <option value="natural" selected>Natural Color</option>
+          <option value="emerald">Emerald Lotus</option>
+          <option value="matrix">Matrix Green</option>
+          <option value="amber">2AM Amber</option>
+          <option value="mono">Mono Silver</option>
+        </select>
+      </label>
+
+      <label class="hud-select-wrap">
+        <span class="visually-hidden">Character set</span>
+        <select id="select-charset" class="hud-select" aria-label="Character set">
+          <option value="code" selected>Code Glyphs</option>
+          <option value="ascii">Classic ASCII</option>
+          <option value="binary">Binary 0/1</option>
+        </select>
+      </label>
+
+      <button type="button" class="hud-btn" id="btn-framing" aria-pressed="true" title="Toggle portrait crop vs full frame">
+        <span id="label-framing">Portrait Crop</span>
+      </button>
+    </div>
+
+    <span class="hud-divider" aria-hidden="true"></span>
+
+    <div class="hud-group">
+      <label class="hud-density" for="range-clarity" title="Balance between pure code and photo clarity">
+        <span class="density-label">Clarity</span>
+        <input id="range-clarity" type="range" min="0" max="75" step="1" value="38" aria-label="Photo clarity">
+      </label>
+
+      <label class="hud-density" for="range-density" title="Code grid density">
+        <span class="density-label">Density</span>
+        <input id="range-density" type="range" min="1" max="3" step="1" value="2" aria-label="Code grid density">
+      </label>
+
+      <label class="hud-btn hud-upload" for="input-photo" title="Try your own photo">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>Photo</span>
+        <input id="input-photo" type="file" accept="image/*" class="visually-hidden">
+      </label>
+
+      <button type="button" class="hud-btn" id="btn-snapshot" title="Save PNG snapshot (S)">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+          <circle cx="12" cy="13" r="3"/>
+        </svg>
+        <span>Save</span>
+      </button>
+
+      <button type="button" class="hud-btn hud-btn-icon" id="btn-hide-hud" title="Hide controls (H)" aria-label="Hide controls">
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18"/>
+          <path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Minimal restore button when HUD is hidden -->
+  <button type="button" class="hud-restore" id="btn-show-hud" hidden aria-label="Show controls (H)">
+    <span>Show UI</span>
+    <kbd>H</kbd>
+  </button>
+
+  <!-- Accessible polite announcer -->
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/living-portrait.js" defer></script>
+</body>
+</html>
