@@ -1,0 +1,7 @@
+# Raw reference assets (web-optimized copies live in assets/)
+*.mp4
+20260712_134959.jpg
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
